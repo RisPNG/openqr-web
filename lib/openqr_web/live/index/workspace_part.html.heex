@@ -252,6 +252,8 @@
       </div>
     </.collapse>
 
+    <% design_grid =
+      if @compact_layout?, do: "grid gap-2", else: "grid grid-cols-[1fr_1fr_1fr] gap-2" %>
     <.input
       field={@form[:mode]}
       type="radio"
@@ -259,13 +261,55 @@
       label="Rendering style"
       options={[
         {"Mosaic", "mosaic", description: "Image-shaped pattern"},
-        {"Picture", "picture", description: "Image beneath the code"}
+        {"Picture", "picture", description: "Image beneath the code"},
+        {"Stamps", "stamps", description: "Repeat the image to form the code"}
       ]}
-      options_class="grid grid-cols-[1fr_1fr] gap-2"
+      options_class={design_grid}
       clear_button={false}
     />
 
-    <.collapse id="qr-design" open>
+    <.collapse :if={@settings.mode == "stamps"} id="qr-stamps" open>
+      <:summary><span class="text-sm font-semibold">Stamp design</span></:summary>
+      <div class="grid gap-4 pt-4">
+        <p class="text-xs leading-5 text-subcontent">
+          Use a still image. Stamps keep the background, so use a transparent PNG for a cutout.
+        </p>
+        <.input
+          field={@form[:stamp_corners]}
+          type="radio"
+          variant="card"
+          label="Corner boxes"
+          options={[
+            {"Classic", "classic"},
+            {"Centers", "centers"},
+            {"Centers and frames", "frames"}
+          ]}
+          options_class={design_grid}
+          clear_button={false}
+        />
+        <.input
+          field={@form[:stamp_rotation]}
+          type="radio"
+          variant="card"
+          label="Rotation"
+          options={[
+            {"Upright", "upright"},
+            {"Random tilt", "tilt"},
+            {"All directions", "full"}
+          ]}
+          options_class={design_grid}
+          clear_button={false}
+        />
+        <.input
+          field={@form[:stamp_center]}
+          type="checkbox"
+          variant="alt"
+          label="Show a large center image when space allows"
+        />
+      </div>
+    </.collapse>
+
+    <.collapse id="qr-design" open hidden={@settings.mode == "stamps"}>
       <:summary><span class="text-sm font-semibold">Mosaic design</span></:summary>
       <div
         id="qr-design-options"

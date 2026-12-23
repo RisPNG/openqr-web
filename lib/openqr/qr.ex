@@ -5,6 +5,9 @@ defmodule OpenQR.QR do
   @defaults Map.merge(Application.compile_env!(:openqr, :default_qr_design), %{
               payload: "",
               mode: "mosaic",
+              stamp_corners: "frames",
+              stamp_rotation: "tilt",
+              stamp_center: true,
               auto_brand: true,
               vary_url: false,
               ha_mr: false,
@@ -14,6 +17,9 @@ defmodule OpenQR.QR do
             })
 
   @output_options [scale: 12, recovery_margin: 2, contrast: 1.0, brightness: 1.0, color: true]
+  @modes %{"mosaic" => :mosaic, "picture" => :picture, "stamps" => :stamps}
+  @stamp_corners %{"classic" => :classic, "centers" => :centers, "frames" => :frames}
+  @stamp_rotations %{"upright" => :upright, "tilt" => :tilt, "full" => :full}
   @showcase_payload Application.compile_env!(:openqr, :default_qr_payload)
 
   @types Map.new(@defaults, fn {key, value} ->
@@ -30,7 +36,9 @@ defmodule OpenQR.QR do
       |> Changeset.force_change(:payload, Changeset.get_field(changeset, :payload))
       |> Changeset.validate_required([:payload])
       |> Changeset.validate_length(:payload, min: 1, max: 10_000)
-      |> Changeset.validate_inclusion(:mode, ["mosaic", "picture"])
+      |> Changeset.validate_inclusion(:mode, Map.keys(@modes))
+      |> Changeset.validate_inclusion(:stamp_corners, Map.keys(@stamp_corners))
+      |> Changeset.validate_inclusion(:stamp_rotation, Map.keys(@stamp_rotations))
 
     changeset =
       if Changeset.get_field(changeset, :ha_mr) and
@@ -147,15 +155,23 @@ defmodule OpenQR.QR do
       background_rgba =
         round(rgba.r) * 16_777_216 + round(rgba.g) * 65_536 + round(rgba.b) * 256 + 255
 
+      design =
+        case settings.mode do
+          "stamps" ->
+            %{
+              stamp_corners: Map.fetch!(@stamp_corners, settings.stamp_corners),
+              stamp_rotation: Map.fetch!(@stamp_rotations, settings.stamp_rotation),
+              stamp_center: settings.stamp_center
+            }
+
+          _ ->
+            Map.take(settings, [:body_shape, :eye_frame, :eye_ball])
+        end
+
       options =
-        settings
-        |> Map.take([
-          :vary_url,
-          :body_shape,
-          :eye_frame,
-          :eye_ball
-        ])
-        |> Map.put(:mode, if(settings.mode == "picture", do: :picture, else: :mosaic))
+        design
+        |> Map.put(:vary_url, settings.vary_url)
+        |> Map.put(:mode, Map.fetch!(@modes, settings.mode))
         |> Map.put(
           :background_rgba,
           if(settings.background_transparent, do: 0, else: background_rgba)
@@ -169,9 +185,11 @@ defmodule OpenQR.QR do
       payload = if settings.ha_mr, do: settings.ha_mr_url, else: settings.payload
 
       scales =
-        if Keyword.has_key?(overrides, :scale),
-          do: [overrides[:scale]],
-          else: [@output_options[:scale], 6, 3]
+        cond do
+          Keyword.has_key?(overrides, :scale) -> [overrides[:scale]]
+          settings.mode == "stamps" -> [18, @output_options[:scale], 6, 3]
+          true -> [@output_options[:scale], 6, 3]
+        end
 
       Enum.reduce_while(scales, nil, fn scale, _previous ->
         case OpenQR.Engine.generate(payload, Keyword.put(options, :scale, scale)) do

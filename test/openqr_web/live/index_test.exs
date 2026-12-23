@@ -359,6 +359,67 @@ defmodule OpenQRWeb.IndexLiveTest do
     assert gallery_previews(view) == before_removal
   end
 
+  test "uses the uploaded stamp design for previews, export, and seed replay", %{conn: conn} do
+    {:ok, view, _} = live(conn, ~p"/")
+    refute has_element?(view, "#qr-stamps")
+
+    view |> form("#qr-options", qr: %{mode: "stamps", payload: "My stamp"}) |> render_change()
+    assert has_element?(view, "#qr-design[hidden]")
+    assert has_element?(view, "#qr-stamps input[value='frames'][checked]")
+    assert has_element?(view, "#qr-stamps input[value='tilt'][checked]")
+    assert has_element?(view, "#qr-stamps input[name='qr[stamp_center]'][checked]")
+
+    view
+    |> form("#qr-options",
+      qr: %{stamp_corners: "centers", stamp_rotation: "full", stamp_center: false}
+    )
+    |> render_change()
+
+    view |> form("#qr-options", qr: %{mode: "mosaic"}) |> render_change()
+    assert has_element?(view, "#qr-design:not([hidden])")
+    refute has_element?(view, "#qr-stamps")
+    view |> form("#qr-options", qr: %{mode: "stamps"}) |> render_change()
+    assert has_element?(view, "#qr-stamps input[value='centers'][checked]")
+    refute has_element?(view, "#qr-stamps input[name='qr[stamp_center]'][checked]")
+
+    view
+    |> file_input("#qr-options", :reference, [
+      %{name: "stamp.png", content: @image, type: "image/png"}
+    ])
+    |> render_upload("stamp.png")
+
+    view |> form("#qr-options") |> render_submit()
+    render_async(view, 30_000)
+    assert has_element?(view, "#qr-results #qr-version-4 img")
+    view |> element("#qr-version-4") |> render_click()
+    render_async(view, 30_000)
+    refute has_element?(view, "a[download$='.svg']")
+    assert has_element?(view, "a[download='openqr-v4.png']")
+
+    view |> form("#qr-regeneration", version: %{seed: "1234"}) |> render_submit()
+    render_async(view, 30_000)
+
+    assert {:ok, %{results: [expected]}} =
+             OpenQR.Engine.generate("My stamp",
+               mode: :stamps,
+               version: 4,
+               reference: @image,
+               stamp_corners: :centers,
+               stamp_rotation: :full,
+               stamp_center: false,
+               scale: 18,
+               seed: 1234
+             )
+
+    assert view
+           |> element("a[download='openqr-v4.png']")
+           |> render()
+           |> Floki.parse_fragment!()
+           |> Floki.attribute("data-download-content")
+           |> hd()
+           |> Base.decode64!() == expected.image
+  end
+
   test "opens verified downloads and supports blank, fixed, and invalid regeneration seeds", %{
     conn: conn
   } do

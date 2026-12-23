@@ -1,6 +1,21 @@
 defmodule OpenQR.QRTest do
   use ExUnit.Case, async: true
 
+  test "validates stamp options and requires artwork when icon lookup is off" do
+    params = %{"payload" => "A stamp", "mode" => "stamps", "auto_brand" => "false"}
+    changeset = OpenQR.QR.changeset(params)
+    assert changeset.valid?
+
+    assert {:error, reason} =
+             OpenQR.QR.generate(Ecto.Changeset.apply_changes(changeset), nil, nil)
+
+    assert reason =~ "reference image"
+
+    for key <- ~w(stamp_corners stamp_rotation stamp_center) do
+      refute OpenQR.QR.changeset(Map.put(params, key, "unknown")).valid?
+    end
+  end
+
   test "keeps a compatible design and replaces retired or incompatible choices" do
     settings =
       OpenQR.QR.changeset(%{"payload" => "Keep this draft", "body_shape" => "rounded"})

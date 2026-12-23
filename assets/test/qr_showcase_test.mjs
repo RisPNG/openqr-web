@@ -202,7 +202,7 @@ async function withShowcase(options, run) {
       radios.push(radio)
     }
   }
-  const modes = ["mosaic", "picture"].map(value => Object.assign(form.appendChild(element("input")), {type: "radio", name: "qr[mode]", value, checked: value === "mosaic"}))
+  const modes = ["mosaic", "picture", "stamps"].map(value => Object.assign(form.appendChild(element("input")), {type: "radio", name: "qr[mode]", value, checked: value === "mosaic"}))
   const root = document.appendChild(element("div", {...styles, baseUrl: "/qr-defaults/test", selectedVersion: ""}))
   root.id = "qr-showcase"
   const elements = Object.fromEntries(["status", "retry", "skipped", "skip-summary", "skip-list"].map(name => [name, root.appendChild(element(name === "retry" ? "button" : "div", {[`showcase${name.replace(/(^|-)([a-z])/g, (_, _prefix, letter) => letter.toUpperCase())}`]: ""}))]))
@@ -340,7 +340,7 @@ test("the first choice of any preloaded design and later choices make zero addit
   })
 })
 
-test("draft text and checkbox edits leave the showcase unchanged while picture mode disables shape controls", async () => {
+test("draft edits leave the showcase unchanged and only mosaic enables shape controls", async () => {
   await withShowcase({}, async fixture => {
     await fixture.ready()
     const canvas = fixture.buttons[0].querySelector("[data-showcase-canvas]")
@@ -352,6 +352,8 @@ test("draft text and checkbox edits leave the showcase unchanged while picture m
       assert.equal(fixture.document.emit("change", input).defaultPrevented, false)
     }
     fixture.mode("picture")
+    assert.ok(fixture.radios.every(input => fixture.disabled(input)))
+    fixture.mode("stamps")
     assert.ok(fixture.radios.every(input => fixture.disabled(input)))
     fixture.mode("mosaic")
     assert.ok(fixture.radios.every(input => !fixture.disabled(input)))

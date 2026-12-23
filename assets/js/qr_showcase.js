@@ -263,7 +263,7 @@ export const QRDesign = {
     const body = bodies.find(body => body.id === this.current.body)
     const showcase = document.querySelector("#qr-showcase")?.querySelector("[data-showcase-status]")
     const gated = showcase && !["true", "removed"].includes(showcase.dataset.ready)
-    const disabled = Boolean(gated || this.form.querySelector('input[name="qr[mode]"][value="picture"]:checked'))
+    const disabled = Boolean(gated || !this.form.querySelector('input[name="qr[mode]"][value="mosaic"]:checked'))
     for (const group of this.el.querySelectorAll("fieldset")) {
       if (group.disabled !== disabled) group.disabled = disabled
     }
