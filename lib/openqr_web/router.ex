@@ -41,10 +41,11 @@ defmodule OpenQRWeb.Router do
 
     live_session :dashboard_routes,
       on_mount: [{OpenQRWeb.LiveNavigation, :app_nav}] do
-      live "/", DashboardLive, :index
+      live "/", DashboardLive.Index, :index
 
       scope "/dev_panel", Dashboard do
-        live "/layout_test", LayoutTestLive, :index
+        live "/design_standards", DesignStandardsLive.Index, :index
+        live "/layout_test", DesignStandardsLive.Index, :legacy
       end
     end
   end

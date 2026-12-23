@@ -2,7 +2,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest.CollectionPreview do
   use Phoenix.LiveView, layout: false
 
   alias OpenQRWeb.CoreComponents
-  alias OpenQRWeb.Dashboard.LayoutTestLive.CinderEntry
+  alias OpenQRWeb.Dashboard.DesignStandardsLive.CinderEntry
 
   def mount(_params, session, socket) do
     {:ok,
@@ -142,7 +142,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
     assert has_element?(view, "#second-records-pagination", "EX001")
   end
 
-  test "the collection's native page-size and saved-state assigns configure its summary", %{
+  test "page-size and saved-state assigns configure the inline core select", %{
     conn: conn
   } do
     for {options, selected, configurable, presets} <- [
@@ -160,18 +160,37 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
       [template] =
         Floki.find(document, "#cinder-cinder_entry-pagination template[data-cinder-summary]")
 
-      [config] = Floki.attribute(template, "data-cinder-page-size-config")
-      config = Jason.decode!(config)
-
-      assert config["selected_page_size"] == selected
-      assert config["configurable"] == configurable
-      assert config["page_size_options"] == presets
       assert Floki.find(template, "button, input, select, [phx-click]") == []
+
+      pickers =
+        Floki.find(
+          document,
+          "#cinder-cinder_entry-pagination template[data-cinder-page-size-template] cinder-page-size"
+        )
+
+      positions = if configurable, do: ~w(bottom top), else: []
+      assert Enum.sort(Floki.attribute(pickers, "data-cinder-page-size")) == positions
+
+      for picker <- pickers do
+        assert [control] = Floki.find(picker, ".input-text-wrapper[phx-hook=PetalComboBox]")
+        assert [select] = Floki.find(control, "select.pc-combo-box__select")
+
+        assert Floki.attribute(select, "option", "value") == [
+                 "" | Enum.map(presets, &to_string/1)
+               ]
+
+        assert Floki.attribute(select, "option[selected]", "value") == [to_string(selected)]
+        assert [trigger] = Floki.find(control, "button[data-pc-combo-trigger]")
+        assert String.trim(Floki.text(trigger)) == to_string(selected)
+
+        assert [_search] =
+                 Floki.find(control, "[data-pc-combo-panel] input[aria-autocomplete=list]")
+      end
     end
   end
 
   test "all Cinder layouts default to ten records per page", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
     render_click(element(view, "#layout-test-ecosystem-tab"))
 
     for layout <- ~w(table list grid) do
@@ -196,7 +215,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
   end
 
   test "search resets pagination and clearing it restores all sample pages", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
     render_click(element(view, "#layout-test-ecosystem-tab"))
 
     for layout <- ~w(table list grid) do
@@ -226,7 +245,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
   end
 
   test "native filters and sorting apply to the sample records", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
     render_click(element(view, "#layout-test-ecosystem-tab"))
     render_click(element(view, "#cinder-layout-list"))
 
@@ -249,7 +268,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
   end
 
   test "collection controls change page size and hide only the chosen controls", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
     render_click(element(view, "#layout-test-ecosystem-tab"))
     selector = "#layout-test-cinder-collection"
 
@@ -273,7 +292,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
   test "core text, search, and select filters retain each other when changed or cleared", %{
     conn: conn
   } do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
     render_click(element(view, "#layout-test-ecosystem-tab"))
     selector = "#layout-test-cinder-collection"
     filter_form = "#layout-test-cinder-component-table-filters"
@@ -327,7 +346,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
   end
 
   test "native page-size presets reset the page and display the requested records", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
     render_click(element(view, "#layout-test-ecosystem-tab"))
     selector = "#layout-test-cinder-collection"
     page_size_config = Cinder.PageSize.parse(nil)
@@ -362,7 +381,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
   end
 
   test "changing the native page size retains filters and sorting", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
     render_click(element(view, "#layout-test-ecosystem-tab"))
     selector = "#layout-test-cinder-collection"
 
@@ -402,7 +421,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
   test "one-page presets can restore multiple pages while retaining filters and sorting", %{
     conn: conn
   } do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
     render_click(element(view, "#layout-test-ecosystem-tab"))
 
     for layout <- ~w(table list grid) do
@@ -412,16 +431,16 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
       render_click(element(view, "#{selector} [phx-click=toggle_sort][phx-value-key=sequence]"))
       render_click(element(view, "#{selector} [phx-value-page_size='100']"))
 
-      [config] =
+      selected =
         view
         |> render()
         |> Floki.parse_document!()
         |> Floki.attribute(
-          "#{selector} template[data-cinder-summary]",
-          "data-cinder-page-size-config"
+          "#{selector} template[data-cinder-page-size-template] cinder-page-size select.pc-combo-box__select option[selected]",
+          "value"
         )
 
-      assert Jason.decode!(config)["selected_page_size"] == 100
+      assert selected == ["100", "100"]
       assert has_element?(view, "#{selector} input[name=search][value=Cinder]")
       assert has_element?(view, selector, "EX116")
       assert has_element?(view, selector, "EX006")
@@ -440,7 +459,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
   test "unconfigured or invalid native page sizes leave the current results unchanged", %{
     conn: conn
   } do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
     render_click(element(view, "#layout-test-ecosystem-tab"))
     selector = "#layout-test-cinder-collection"
 
@@ -465,7 +484,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
   end
 
   test "grid column controls keep the current page and rows", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
     render_click(element(view, "#layout-test-ecosystem-tab"))
     render_click(element(view, "#cinder-layout-grid"))
     selector = "#layout-test-cinder-collection"
@@ -485,8 +504,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestCinderTest do
   end
 
   test "sample identities remain stable across resource reads" do
-    resource = OpenQRWeb.Dashboard.LayoutTestLive.CinderEntry
-    query = Ash.Query.for_read(resource, :read)
+    query = Ash.Query.for_read(OpenQRWeb.Dashboard.DesignStandardsLive.CinderEntry, :read)
     first = Ash.read!(query)
     second = Ash.read!(query)
 

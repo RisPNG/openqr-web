@@ -5,6 +5,10 @@ defmodule OpenQRWeb.IndexLive.Index do
   alias OpenQR.DefaultQR
   alias OpenQR.QR
 
+  on_mount {Layouts, :compact_layout}
+
+  embed_templates "{index_compact,workspace_part}.html"
+
   @impl true
   def mount(_params, _session, socket) do
     changeset = QR.changeset()

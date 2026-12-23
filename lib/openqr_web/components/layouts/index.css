@@ -65,6 +65,32 @@
   border-radius: 1.75rem;
 }
 
+.index-frame:has(#qr-workspace[data-qr-layout="compact"]) {
+  height: auto;
+  padding: 0.5rem;
+
+  .index-shell {
+    min-height: calc(100svh - 1rem);
+    height: auto;
+    border-radius: 1.25rem;
+    overflow: clip;
+    grid-template-rows: 1fr auto;
+  }
+
+  #main-content {
+    overflow: visible;
+  }
+
+  .index-footer {
+    gap: 0.75rem;
+    padding: 1rem 0.75rem;
+  }
+
+  .index-wordmark {
+    font-size: 1.5rem;
+  }
+}
+
 @utility text-xs {
   :where(.index-shell) & {
     font-family: "quanta-strike-12", monospace;

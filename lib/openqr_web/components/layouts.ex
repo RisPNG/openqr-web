@@ -4,16 +4,39 @@ defmodule OpenQRWeb.Layouts do
   """
   use OpenQRWeb, :html
 
-  # root.html.heex contains the shared HTML document. index.html.heex and dashboard.html.heex define the page shells.
+  import Phoenix.LiveView, only: [attach_hook: 4, get_connect_params: 1]
+
+  # root.html.heex contains the shared HTML document. The other templates define the page shells and dashboard navigation.
   embed_templates "layouts/{root,index}.html"
   embed_templates "layouts/dashboard.html", suffix: "_template"
+  embed_templates "layouts/dashboard_compact.html", suffix: "_template"
 
   @no_nav %{
     items: [],
     path: nil,
     open?: false,
+    staged?: false,
+    active_codes: [],
     open_codes: []
   }
+
+  def on_mount(:compact_layout, _params, _session, socket) do
+    socket =
+      socket
+      |> assign(:compact_layout?, (get_connect_params(socket) || %{})["compact_layout"] == true)
+      |> attach_hook(:compact_layout, :handle_event, fn
+        "compact_layout", %{"compact" => compact}, socket when is_boolean(compact) ->
+          {:halt, assign(socket, :compact_layout?, compact)}
+
+        "compact_layout", _params, socket ->
+          {:halt, socket}
+
+        _event, _params, socket ->
+          {:cont, socket}
+      end)
+
+    {:cont, socket}
+  end
 
   @doc """
   Renders the dashboard layout.
@@ -51,11 +74,31 @@ defmodule OpenQRWeb.Layouts do
   attr :entries, :list, required: true
   attr :by_parent, :map, required: true
   attr :open_codes, :list, required: true
+  attr :active_codes, :list, required: true
   attr :current_path, :string, default: nil
   attr :depth, :integer, required: true
+  attr :expanded, :boolean, required: true
 
   defp nav_branch(assigns) do
     dashboard_template(assign(assigns, :component, :nav_branch))
+  end
+
+  attr :nav, :map, required: true
+  attr :by_parent, :map, required: true
+
+  defp dashboard_compact(assigns) do
+    dashboard_compact_template(assign(assigns, :component, :dashboard))
+  end
+
+  attr :entries, :list, required: true
+  attr :by_parent, :map, required: true
+  attr :open_codes, :list, required: true
+  attr :active_codes, :list, required: true
+  attr :current_path, :string, required: true
+  attr :depth, :integer, required: true
+
+  defp dashboard_compact_nav(assigns) do
+    dashboard_compact_template(assign(assigns, :component, :nav_branch))
   end
 
   @doc """
@@ -68,13 +111,14 @@ defmodule OpenQRWeb.Layouts do
   def theme_toggle(assigns) do
     ~H"""
     <div class={[
-      "inset-surface grid grid-cols-[2rem_2rem_2rem] items-center rounded-full p-1 text-subcontent",
+      "theme-toggle inset-surface relative grid grid-cols-[2rem_2rem_2rem] items-center rounded-full p-1 text-subcontent",
       @class
     ]}>
+      <span aria-hidden="true" class="theme-toggle-indicator bg-brand overlay-opacity-[0.14]"></span>
       <button
         type="button"
         aria-label="Use system theme"
-        class="grid size-8 cursor-pointer place-items-center rounded-full transition-colors hover:overlay-dark focus-visible:outline-2 focus-visible:outline-brand [:root:not([data-theme])_&]:bg-brand [:root:not([data-theme])_&]:overlay-opacity-[0.14] [:root:not([data-theme])_&]:text-content"
+        class="theme-toggle-button [:root:not([data-theme])_&]:text-content"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="system"
       >
@@ -84,7 +128,7 @@ defmodule OpenQRWeb.Layouts do
       <button
         type="button"
         aria-label="Use light theme"
-        class="grid size-8 cursor-pointer place-items-center rounded-full transition-colors hover:overlay-dark focus-visible:outline-2 focus-visible:outline-brand [[data-theme=light]_&]:bg-brand [[data-theme=light]_&]:overlay-opacity-[0.14] [[data-theme=light]_&]:text-content"
+        class="theme-toggle-button [[data-theme=light]_&]:text-content"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="light"
       >
@@ -94,7 +138,7 @@ defmodule OpenQRWeb.Layouts do
       <button
         type="button"
         aria-label="Use dark theme"
-        class="grid size-8 cursor-pointer place-items-center rounded-full transition-colors hover:overlay-dark focus-visible:outline-2 focus-visible:outline-brand [[data-theme=dark]_&]:bg-brand [[data-theme=dark]_&]:overlay-opacity-[0.14] [[data-theme=dark]_&]:text-content"
+        class="theme-toggle-button [[data-theme=dark]_&]:text-content"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="dark"
       >

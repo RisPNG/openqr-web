@@ -29,6 +29,27 @@ defmodule OpenQRWeb.IndexLiveTest do
     assert gallery_previews(view) == initial
   end
 
+  test "selects the compact workspace and preserves the draft and tool across viewport changes",
+       %{
+         conn: conn
+       } do
+    {:ok, view, _} = conn |> put_connect_params(%{"compact_layout" => true}) |> live(~p"/")
+    assert has_element?(view, "#qr-workspace[data-qr-layout='compact']")
+    assert has_element?(view, "#qr-compact-settings:not([open])")
+
+    view |> form("#qr-options", qr: %{payload: "A draft on mobile"}) |> render_change()
+    view |> element("#qr-tab-scan") |> render_click()
+    assert has_element?(view, "#qr-scanner")
+
+    render_hook(view, "compact_layout", %{"compact" => false})
+    assert has_element?(view, "#qr-workspace[data-qr-layout='expanded']")
+    assert has_element?(view, "#qr-scanner")
+    refute has_element?(view, "#qr-compact-settings")
+
+    view |> element("#qr-tab-generate") |> render_click()
+    assert has_element?(view, "textarea[name='qr[payload]']", "A draft on mobile")
+  end
+
   test "accepts readiness only for the current catalog while the showcase is active" do
     {:ok, catalog} = OpenQR.DefaultQR.catalog()
 

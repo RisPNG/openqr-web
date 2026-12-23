@@ -1,0 +1,22 @@
+<div class="mx-auto grid w-full min-w-0 max-w-2xl content-start gap-4 px-3 pt-4">
+  <header class="grid justify-items-center">
+    <.workspace_part {assigns} part={:brand} />
+  </header>
+
+  <.workspace_part {assigns} part={:navigation} />
+
+  <div id="qr-generate-panel" hidden={@active_tab != "generate"} class="grid gap-6">
+    <section
+      id="qr-editor"
+      aria-label="QR editor"
+      class="min-w-0 rounded-2xl bg-primary p-4 text-content"
+    >
+      <.workspace_part {assigns} part={:editor} />
+    </section>
+
+    <.workspace_part {assigns} part={:gallery} />
+  </div>
+
+  <.workspace_part {assigns} part={:scanner} />
+  <.workspace_part {assigns} part={:history} />
+</div>

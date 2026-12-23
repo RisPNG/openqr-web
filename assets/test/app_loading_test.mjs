@@ -34,6 +34,7 @@ test("page loading uses the current theme colors on every navigation", async () 
     colocatedHooks: {},
     FlashAutoDismiss: {},
     VCalendar: {},
+    PopoverPlacement: {},
     TelInput: {},
     PasswordVisibility: {},
     LiveTimer: {},
@@ -43,6 +44,7 @@ test("page loading uses the current theme colors on every navigation", async () 
     ColorInput: {},
     NumberInput: {},
     HaMRLink: {},
+    CompactLayout: {},
     QRShowcase: {},
     QRDesign: {},
     QRScanner: {},
@@ -51,6 +53,7 @@ test("page loading uses the current theme colors on every navigation", async () 
     CinderPagination: {},
     initTooltips: () => {},
     initInputControls: () => {},
+    initViewMotion: () => {},
     process: {env: {NODE_ENV: "test"}},
   })
 

@@ -22,6 +22,7 @@ import PetalComboBox from "./combo_box"
 import {hooks as colocatedHooks} from "phoenix-colocated/openqr"
 import FlashAutoDismiss from "./flash_auto_dismiss"
 import VCalendar from "./vcalendar"
+import PopoverPlacement from "./popover_placement"
 import TelInput from "./tel_input"
 import initTooltips from "./tooltip"
 import PasswordVisibility from "./password_visibility"
@@ -31,11 +32,13 @@ import FileInput, {FilePreview} from "./file_input"
 import ColorInput from "./color_input"
 import NumberInput from "./number_input"
 import HaMRLink from "./ha_mr_link"
+import CompactLayout from "./compact_layout"
 import QRShowcase, {QRDesign} from "./qr_showcase"
 import QRScanner from "./qr_scanner"
 import {QRDownloads, QRHistory} from "./qr_history"
 import CinderPagination from "./cinder_pagination"
 import initInputControls from "./input_controls"
+import initViewMotion from "./view_motion"
 import topbar from "topbar"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
@@ -44,8 +47,11 @@ const liveSocket = new LiveSocket("/live", Socket, {
   params: () => ({
     _csrf_token: csrfToken,
     user_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    nav_open: document.querySelector("[data-navigation]")?.dataset.navigation !== "collapsed",
+    compact_layout: (document.querySelector("[data-compact-layout-probe]")?.getClientRects().length ?? 0) > 0,
   }),
-  hooks: {...colocatedHooks, PetalComboBox, FlashAutoDismiss, VCalendar, TelInput, PasswordVisibility, LiveTimer, UploadPdfPreview, FileInput, FilePreview, ColorInput, NumberInput, HaMRLink, QRShowcase, QRDesign, QRScanner, QRDownloads, QRHistory, CinderPagination},
+  hooks: {...colocatedHooks, PetalComboBox, FlashAutoDismiss, VCalendar, PopoverPlacement, TelInput, PasswordVisibility, LiveTimer, UploadPdfPreview, FileInput, FilePreview, ColorInput, NumberInput, HaMRLink, CompactLayout, QRShowcase, QRDesign, QRScanner, QRDownloads, QRHistory, CinderPagination},
+  dom: {onDocumentPatch: initViewMotion()},
 })
 
 // Show progress bar on live navigation and form submits

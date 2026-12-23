@@ -4,7 +4,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestLive.ActionsTest do
   import Phoenix.LiveViewTest
 
   test "entry panels add, select, edit, save, and restore the saved state", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
 
     assert has_element?(view, "#record-entry-panels.grid")
     assert has_element?(view, "#record-entry-2")
@@ -54,7 +54,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestLive.ActionsTest do
   end
 
   test "record actions change the selected entry and support an empty collection", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
     render_click(element(view, "#record-option-count-4"))
     render_click(element(view, "#record-read-2"))
     render_click(element(view, "#record-option-selected-send"))
@@ -86,7 +86,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestLive.ActionsTest do
   end
 
   test "one action preview exposes every action and its state controls", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
 
     for action <- ~w(create read history update save send archive delete back) do
       render_click(element(view, "#record-option-selected-#{action}"))
@@ -125,7 +125,7 @@ defmodule OpenQRWeb.Dashboard.LayoutTestLive.ActionsTest do
   test "entry count and render controls retain edits and keep any selected entry visible", %{
     conn: conn
   } do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
 
     assert has_element?(view, "#record-select-4")
     refute has_element?(view, "#record-entry-4")
@@ -153,18 +153,33 @@ defmodule OpenQRWeb.Dashboard.LayoutTestLive.ActionsTest do
     assert has_element?(view, "#record-name-4[value='Kept edit']")
   end
 
-  test "calendar starts in month view and keeps view changes interactive", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/layout_test")
+  test "calendar views and periods swipe left when moving forward", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/dashboard/dev_panel/design_standards")
 
-    assert has_element?(
-             view,
-             "#calendar-showcase button[aria-pressed=true][phx-value-view=month]"
-           )
+    assert has_element?(view, "#calendar-showcase-view-month[aria-selected=true]")
+
+    render_click(element(view, "#calendar-showcase-view-day"))
+    assert has_element?(view, "#calendar-showcase-view-day[aria-selected=true]")
+    assert_push_event(view, "swipe", %{id: "calendar-showcase", direction: "right"})
+
+    render_click(element(view, "#calendar-showcase-view-week"))
+    assert has_element?(view, "#calendar-showcase-view-week[aria-selected=true]")
+    assert_push_event(view, "swipe", %{id: "calendar-showcase", direction: "left"})
 
     render_click(
-      element(view, "#calendar-showcase button[phx-value-view=week][aria-pressed=false]")
+      element(view, ~s(#calendar-showcase button[aria-label="Previous calendar period"]))
     )
 
-    assert has_element?(view, "#calendar-showcase button[aria-pressed=true][phx-value-view=week]")
+    assert_push_event(view, "swipe", %{id: "calendar-showcase", direction: "right"})
+    render_click(element(view, "#calendar-showcase button", "Today"))
+    assert_push_event(view, "swipe", %{id: "calendar-showcase", direction: "left"})
+
+    render_click(element(view, ~s(#calendar-showcase button[aria-label="Next calendar period"])))
+    assert_push_event(view, "swipe", %{id: "calendar-showcase", direction: "left"})
+    render_click(element(view, "#calendar-showcase button", "Today"))
+    assert_push_event(view, "swipe", %{id: "calendar-showcase", direction: "right"})
+
+    render_click(element(view, "#calendar-showcase button", "Today"))
+    refute_push_event(view, "swipe", %{id: "calendar-showcase"})
   end
 end
