@@ -300,12 +300,18 @@
           options_class={design_grid}
           clear_button={false}
         />
-        <.input
-          field={@form[:stamp_center]}
-          type="checkbox"
-          variant="alt"
-          label="Show a large center image when space allows"
-        />
+        <div class="grid gap-2">
+          <.input
+            field={@form[:stamp_center]}
+            type="checkbox"
+            variant="alt"
+            label="Show a large center image"
+            aria-describedby="qr-stamp-center-help"
+          />
+          <p id="qr-stamp-center-help" class="text-xs leading-5 text-subcontent">
+            Uncheck this to build the shape of your image from smaller stamps.
+          </p>
+        </div>
       </div>
     </.collapse>
 
