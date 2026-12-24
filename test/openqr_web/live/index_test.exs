@@ -190,6 +190,11 @@ defmodule OpenQRWeb.IndexLiveTest do
     document = Floki.parse_document!(html)
 
     assert document |> Floki.find("title") |> Floki.text() |> String.trim() == "OpenQR"
+
+    assert Floki.find(document, "link[rel='icon'][type='image/svg+xml'][href='/images/logo.svg']") !=
+             []
+
+    assert Floki.find(document, "link[rel='icon'][href='/favicon.ico']") != []
     assert has_element?(view, "main#main-content")
     assert has_element?(view, "#qr-editor")
     assert has_element?(view, "#gallery-title", "Design showcase")
