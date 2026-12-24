@@ -1,7 +1,7 @@
 OpenQR Web
 Third-party notices for the browser
 
-The QR scanner has separate notices in qr-scanner.txt. The font licences and credits are in ../fonts/quanta-strike/OFL.txt and ../fonts/able-5/NOTICE.txt.
+The QR scanner has separate notices in qr-scanner.txt. The font licenses and credits are in ../fonts/quanta-strike/OFL.txt and ../fonts/able-5/NOTICE.txt.
 
 MIT License
 ===========
