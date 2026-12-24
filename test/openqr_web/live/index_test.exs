@@ -353,6 +353,87 @@ defmodule OpenQRWeb.IndexLiveTest do
     assert gallery_previews(view) == before_removal
   end
 
+  test "keeps Picture eyes independent and uses the submitted shapes for seed replay", %{
+    conn: conn
+  } do
+    {:ok, view, _} = live(conn, ~p"/")
+    refute has_element?(view, "#qr-picture")
+    view |> form("#qr-options", qr: %{mode: "picture", payload: "My picture"}) |> render_change()
+
+    assert has_element?(view, "#qr-picture", "Picture design")
+    refute has_element?(view, "#qr-design")
+    refute has_element?(view, "#qr-picture input[name='qr[body_shape]']")
+
+    for {field, value} <- [picture_eye_frame: "dots", picture_eye_ball: "small-dots"] do
+      assert has_element?(
+               view,
+               "#qr-picture input[name='qr[#{field}]'][value='#{value}'][checked]:not([disabled])"
+             )
+    end
+
+    view
+    |> form("#qr-options", qr: %{picture_eye_frame: "rounded", picture_eye_ball: "circle"})
+    |> render_change()
+
+    view |> form("#qr-options", qr: %{mode: "stamps"}) |> render_change()
+
+    assert has_element?(
+             view,
+             "#qr-stamps input[name='qr[stamp_eye_frame]'][value='stamp'][checked]"
+           )
+
+    view |> form("#qr-options", qr: %{mode: "mosaic"}) |> render_change()
+    assert has_element?(view, "#qr-design-options[phx-hook='QRDesign']")
+    view |> form("#qr-options", qr: %{mode: "picture"}) |> render_change()
+
+    for {field, value} <- [picture_eye_frame: "rounded", picture_eye_ball: "circle"] do
+      assert has_element?(
+               view,
+               "#qr-picture input[name='qr[#{field}]'][value='#{value}'][checked]"
+             )
+    end
+
+    view
+    |> file_input("#qr-options", :reference, [
+      %{name: "picture.png", content: @image, type: "image/png"}
+    ])
+    |> render_upload("picture.png")
+
+    view |> form("#qr-options") |> render_submit()
+    render_async(view, 30_000)
+    assert has_element?(view, "#qr-results #qr-version-8 img")
+
+    view
+    |> form("#qr-options", qr: %{picture_eye_frame: "square", picture_eye_ball: "square"})
+    |> render_change()
+
+    view |> element("#qr-version-8") |> render_click()
+    render_async(view, 30_000)
+    refute has_element?(view, "a[download$='.svg']")
+    assert has_element?(view, "a[download='openqr-v8.png']")
+    view |> form("#qr-regeneration", version: %{seed: "1234"}) |> render_submit()
+    render_async(view, 30_000)
+
+    assert {:ok, %{results: [expected]}} =
+             OpenQR.Engine.generate("My picture",
+               mode: :picture,
+               version: 8,
+               reference: @image,
+               eye_frame: "rounded",
+               eye_ball: "circle",
+               scale: 12,
+               seed: 1234
+             )
+
+    assert view
+           |> element("a[download='openqr-v8.png']")
+           |> render()
+           |> Floki.parse_fragment!()
+           |> Floki.attribute("data-download-content")
+           |> hd()
+           |> Base.decode64!() == expected.image
+  end
+
   test "uses the uploaded stamp design for previews, export, and seed replay", %{conn: conn} do
     {:ok, view, _} = live(conn, ~p"/")
     refute has_element?(view, "#qr-stamps")

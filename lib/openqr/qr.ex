@@ -5,6 +5,8 @@ defmodule OpenQR.QR do
   @defaults Map.merge(Application.compile_env!(:openqr, :default_qr_design), %{
               payload: "",
               mode: "mosaic",
+              picture_eye_frame: "dots",
+              picture_eye_ball: "small-dots",
               stamp_eye_frame: "stamp",
               stamp_eye_ball: "stamp",
               stamp_center: true,
@@ -19,7 +21,10 @@ defmodule OpenQR.QR do
   @output_options [scale: 12, recovery_margin: 2, contrast: 1.0, brightness: 1.0, color: true]
   @modes %{"mosaic" => :mosaic, "picture" => :picture, "stamps" => :stamps}
   @shapes [body_shape: :body, eye_frame: :eye_frame, eye_ball: :eye_ball]
-  @stamp_eyes [stamp_eye_frame: :eye_frame, stamp_eye_ball: :eye_ball]
+  @eyes [
+    {:eye_frame, :picture_eye_frame, :stamp_eye_frame},
+    {:eye_ball, :picture_eye_ball, :stamp_eye_ball}
+  ]
   @showcase_payload Application.compile_env!(:openqr, :default_qr_payload)
 
   @types Map.new(@defaults, fn {key, value} ->
@@ -81,9 +86,9 @@ defmodule OpenQR.QR do
   defp design_styles do
     styles = Map.new(@shapes, fn {field, category} -> {field, OpenQR.Engine.styles(category)} end)
 
-    Enum.reduce(@stamp_eyes, styles, fn {field, eye}, styles ->
-      shapes = styles[eye] |> Map.delete("follow-body") |> Map.put("stamp", "Stamp")
-      Map.put(styles, field, shapes)
+    Enum.reduce(@eyes, styles, fn {eye, picture, stamp}, styles ->
+      shapes = Map.delete(styles[eye], "follow-body")
+      styles |> Map.put(picture, shapes) |> Map.put(stamp, Map.put(shapes, "stamp", "Stamp"))
     end)
   end
 
@@ -99,7 +104,12 @@ defmodule OpenQR.QR do
         {{category, id}, svg}
       end
 
-    Map.new(@shapes ++ @stamp_eyes, fn {field, category} ->
+    categories =
+      Enum.reduce(@eyes, Map.new(@shapes), fn {eye, picture, stamp}, categories ->
+        categories |> Map.put(picture, eye) |> Map.put(stamp, eye)
+      end)
+
+    Map.new(categories, fn {field, category} ->
       choices =
         styles[field]
         |> Enum.sort_by(fn {id, label} -> {id not in ["follow-body", "stamp"], label} end)
@@ -183,7 +193,7 @@ defmodule OpenQR.QR do
             Map.take(settings, Keyword.keys(@shapes))
 
           "picture" ->
-            %{}
+            %{eye_frame: settings.picture_eye_frame, eye_ball: settings.picture_eye_ball}
         end
 
       options =

@@ -16,12 +16,21 @@ defmodule OpenQR.QRTest do
     end
   end
 
-  test "offers Stamp first and the same frame and center shapes as Mosaic" do
+  test "offers the standard Mosaic eye shapes for Picture and Stamps" do
     styles = OpenQR.QR.catalog()
 
-    for {stamp, mosaic} <- [stamp_eye_frame: :eye_frame, stamp_eye_ball: :eye_ball] do
-      assert [%{id: "stamp", label: "Stamp"} | choices] = styles[stamp]
-      assert [%{id: "follow-body"} | ^choices] = styles[mosaic]
+    for {mosaic, picture, stamp} <- [
+          {:eye_frame, :picture_eye_frame, :stamp_eye_frame},
+          {:eye_ball, :picture_eye_ball, :stamp_eye_ball}
+        ] do
+      assert [%{id: "follow-body"} | choices] = styles[mosaic]
+      assert styles[picture] == choices
+      assert [%{id: "stamp", label: "Stamp"} | ^choices] = styles[stamp]
+
+      for value <- ["stamp", "follow-body", "unknown"] do
+        params = %{"payload" => "QR", "mode" => "picture", Atom.to_string(picture) => value}
+        refute OpenQR.QR.changeset(params).valid?
+      end
 
       for value <- ["classic", "centers", "frames", "follow-body"] do
         params = %{"payload" => "QR", "mode" => "stamps", Atom.to_string(stamp) => value}

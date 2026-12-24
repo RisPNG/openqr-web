@@ -247,41 +247,48 @@
       clear_button={false}
     />
 
-    <% stamps? = @settings.mode == "stamps" %>
-    <.collapse
-      :if={@settings.mode != "picture"}
-      id={if stamps?, do: "qr-stamps", else: "qr-design"}
-      open
-    >
+    <% mosaic? = @settings.mode == "mosaic" %>
+    <% {section, title, shapes} =
+      case @settings.mode do
+        "picture" ->
+          {"qr-picture", "Picture design",
+           [picture_eye_frame: "Eye frame", picture_eye_ball: "Eye ball"]}
+
+        "stamps" ->
+          {"qr-stamps", "Stamp design",
+           [stamp_eye_frame: "Eye frame", stamp_eye_ball: "Eye ball"]}
+
+        _ ->
+          {"qr-design", "Mosaic design",
+           [body_shape: "Body shape", eye_frame: "Eye frame", eye_ball: "Eye ball"]}
+      end %>
+    <.collapse id={section} open>
       <:summary>
-        <span class="text-sm font-semibold">{if stamps?, do: "Stamp design", else: "Mosaic design"}</span>
+        <span class="text-sm font-semibold">{title}</span>
       </:summary>
       <div
-        id={if stamps?, do: "qr-stamp-options", else: "qr-design-options"}
-        phx-hook={if !stamps?, do: "QRDesign"}
-        data-reliability={if !stamps?, do: Jason.encode!(@reliability)}
+        id={if @settings.mode == "stamps", do: "qr-stamp-options", else: "#{section}-options"}
+        phx-hook={if mosaic?, do: "QRDesign"}
+        data-reliability={if mosaic?, do: Jason.encode!(@reliability)}
         class="grid gap-5"
       >
-        <p :if={stamps?} class="pt-4 text-xs leading-5 text-subcontent">
+        <p :if={@settings.mode == "picture"} class="pt-4 text-xs leading-5 text-subcontent">
+          Eye colors follow the image underneath. Transparent areas use gray.
+        </p>
+        <p :if={@settings.mode == "stamps"} class="pt-4 text-xs leading-5 text-subcontent">
           Choose Stamp to repeat your image. Other shapes use {if @settings.background_transparent,
             do: "the average color of your image",
             else: "the logo background color"}. Use a transparent PNG for a cutout.
         </p>
-        <p :if={!stamps? && !@designs_available?} class="text-xs leading-5 text-subcontent">
+        <p :if={mosaic? && !@designs_available?} class="text-xs leading-5 text-subcontent">
           No reliable designs are available in the prepared catalog.
         </p>
-        <% shapes =
-          if stamps? do
-            [stamp_eye_frame: "Eye frame", stamp_eye_ball: "Eye ball"]
-          else
-            [body_shape: "Body shape", eye_frame: "Eye frame", eye_ball: "Eye ball"]
-          end %>
         <.input
-          :for={{field, title} <- shapes}
+          :for={{field, label} <- shapes}
           field={@form[field]}
           type="radio"
           variant="card"
-          label={title}
+          label={label}
           options={
             Enum.map(@catalog[field], fn choice ->
               {choice.label, choice.id, data: choice}
@@ -289,7 +296,7 @@
           }
           options_class="grid grid-cols-[repeat(auto-fill,3.5rem)] gap-2"
           option_class="qr-shape relative grid size-14 min-w-0 cursor-pointer place-items-center rounded-lg border border-outline bg-brand-frame p-2 has-[:checked]:border-brand has-[:checked]:outline-2 has-[:checked]:outline-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
-          disabled={!stamps? && @showcase?}
+          disabled={mosaic? && @showcase?}
           clear_button={false}
         >
           <:option :let={option}>
@@ -305,12 +312,12 @@
               :if={!option.data.preview}
               class={[
                 "text-center leading-3 text-content",
-                if(stamps?, do: "text-sm font-semibold", else: "qr-follow-body-label")
+                if(mosaic?, do: "qr-follow-body-label", else: "text-sm font-semibold")
               ]}
             >{option.data.label}</span>
           </:option>
         </.input>
-        <div :if={stamps?} class="grid gap-2">
+        <div :if={@settings.mode == "stamps"} class="grid gap-2">
           <.input
             field={@form[:stamp_center]}
             type="checkbox"
