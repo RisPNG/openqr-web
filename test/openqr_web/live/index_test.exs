@@ -221,15 +221,9 @@ defmodule OpenQRWeb.IndexLiveTest do
            )
            |> Enum.map(&(Floki.text(&1) |> String.trim())) == ["Free", "1:1"]
 
-    refute has_element?(
-             view,
-             "[data-file-upload-name=background] [data-editor-action=aspect-ratio]"
-           )
-
-    assert [background_editor] =
-             Floki.attribute(document, "[data-file-upload-name=background]", "data-file-editor")
-
-    assert Jason.decode!(background_editor) == %{"ratio" => 1}
+    refute has_element?(view, "[data-file-upload-name=background]")
+    assert has_element?(view, "[name='qr[background_transparent]']")
+    assert has_element?(view, "[name='qr[background_color]']")
 
     refute has_element?(view, "#version-card")
     refute has_element?(view, "#qr-export-options")
@@ -351,7 +345,7 @@ defmodule OpenQRWeb.IndexLiveTest do
     before_removal = gallery_previews(view)
 
     view
-    |> element("button[phx-click='remove-image'][phx-value-image='reference']")
+    |> element("button[phx-click='remove-image']")
     |> render_click()
 
     render_async(view, 30_000)
@@ -364,22 +358,40 @@ defmodule OpenQRWeb.IndexLiveTest do
     refute has_element?(view, "#qr-stamps")
 
     view |> form("#qr-options", qr: %{mode: "stamps", payload: "My stamp"}) |> render_change()
-    assert has_element?(view, "#qr-design[hidden]")
-    assert has_element?(view, "#qr-stamps input[value='frames'][checked]")
-    assert has_element?(view, "#qr-stamps input[value='tilt'][checked]")
+    refute has_element?(view, "#qr-design")
+    refute has_element?(view, "#qr-stamps input[name='qr[stamp_rotation]']")
+    refute has_element?(view, "#qr-stamps input[name='qr[stamp_corners]']")
+
+    for field <- ~w(stamp_eye_frame stamp_eye_ball) do
+      assert has_element?(view, "#qr-stamps input[name='qr[#{field}]'][value='stamp'][checked]")
+    end
+
     assert has_element?(view, "#qr-stamps input[name='qr[stamp_center]'][checked]")
 
     view
     |> form("#qr-options",
-      qr: %{stamp_corners: "centers", stamp_rotation: "full", stamp_center: false}
+      qr: %{stamp_eye_frame: "rounded", stamp_eye_ball: "circle", stamp_center: false}
     )
     |> render_change()
 
     view |> form("#qr-options", qr: %{mode: "mosaic"}) |> render_change()
-    assert has_element?(view, "#qr-design:not([hidden])")
+    assert has_element?(view, "#qr-design-options[phx-hook='QRDesign']")
+    refute has_element?(view, "#qr-stamps")
+    view |> form("#qr-options", qr: %{mode: "picture"}) |> render_change()
+    refute has_element?(view, "#qr-design")
     refute has_element?(view, "#qr-stamps")
     view |> form("#qr-options", qr: %{mode: "stamps"}) |> render_change()
-    assert has_element?(view, "#qr-stamps input[value='centers'][checked]")
+
+    assert has_element?(
+             view,
+             "#qr-stamps input[name='qr[stamp_eye_frame]'][value='rounded'][checked]"
+           )
+
+    assert has_element?(
+             view,
+             "#qr-stamps input[name='qr[stamp_eye_ball]'][value='circle'][checked]"
+           )
+
     refute has_element?(view, "#qr-stamps input[name='qr[stamp_center]'][checked]")
 
     view
@@ -404,8 +416,8 @@ defmodule OpenQRWeb.IndexLiveTest do
                mode: :stamps,
                version: 4,
                reference: @image,
-               stamp_corners: :centers,
-               stamp_rotation: :full,
+               eye_frame: "rounded",
+               eye_ball: "circle",
                stamp_center: false,
                scale: 18,
                seed: 1234
@@ -559,16 +571,16 @@ defmodule OpenQRWeb.IndexLiveTest do
     assert has_element?(view, "textarea[name='qr[payload]']", "https://openqr.my")
 
     upload =
-      file_input(view, "#qr-options", :background, [
-        %{name: "background.png", content: @image, type: "image/png"}
+      file_input(view, "#qr-options", :reference, [
+        %{name: "reference.png", content: @image, type: "image/png"}
       ])
 
-    render_upload(upload, "background.png")
+    render_upload(upload, "reference.png")
     render_async(view, 30_000)
 
     assert has_element?(
              view,
-             "#qr-background-square img[alt='Background image preview: background.png'][data-file-accepted-preview]"
+             "#qr-reference-square img[alt='Reference image preview: reference.png'][data-file-accepted-preview]"
            )
 
     assert gallery_previews(view) == generated
@@ -597,10 +609,10 @@ defmodule OpenQRWeb.IndexLiveTest do
     view |> element("button[phx-click='close-version']") |> render_click()
 
     view
-    |> element("button[phx-click='remove-image'][phx-value-image='background']")
+    |> element("button[phx-click='remove-image']")
     |> render_click()
 
-    refute has_element?(view, "#qr-background-square img")
+    refute has_element?(view, "#qr-reference-square img")
     assert gallery_previews(view) == browsed
 
     view |> form("#qr-options") |> render_submit()

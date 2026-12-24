@@ -138,17 +138,15 @@
 
     <.collapse id="qr-artwork" open>
       <:summary>
-        <span class="text-sm font-semibold">Images and background</span>
+        <span class="text-sm font-semibold">Image and background</span>
       </:summary>
 
       <div class="grid gap-4 pt-4">
-        <div class={[
-          "grid items-start",
-          if(@compact_layout?,
-            do: "gap-3",
-            else: "grid-cols-[minmax(0,1fr)_minmax(0,1fr)] subgap-3"
-          )
-        ]}>
+        <% artwork_grid =
+          if @compact_layout?,
+            do: "grid gap-3",
+            else: "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] subgap-3" %>
+        <div class={[artwork_grid, "items-start"]}>
           <.input
             field={@form[:auto_brand]}
             type="checkbox"
@@ -164,77 +162,59 @@
           />
         </div>
 
-        <div
-          :for={
-            {name, label, filename, preview_ref, fit} <- [
-              {:reference, "Reference image", @reference_name, @reference_preview_ref,
-               "object-contain"},
-              {:background, "Background image", @background_name, @background_preview_ref,
-               "object-cover"}
-            ]
-          }
-          class={[
-            "grid items-center",
-            name == :background &&
-              "grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3"
-          ]}
-        >
+        <div class={[artwork_grid, "items-center"]}>
           <div class="grid min-w-0 grid-cols-[min(5rem,25%)_minmax(0,20rem)] items-center gap-2">
             <div
-              id={"qr-#{name}-square"}
+              id="qr-reference-square"
               class="relative grid aspect-square place-items-center overflow-hidden rounded-default border border-outline bg-primary"
             >
               <.file_preview
-                id={"qr-#{name}-pending"}
+                id="qr-reference-pending"
                 class="pointer-events-none absolute inset-0 z-10 size-full [&>[data-file-collection]]:pointer-events-auto"
                 data-file-retain-upload
-                data-file-accepted-ref={preview_ref}
+                data-file-accepted-ref={@reference_preview_ref}
               />
               <img
-                :if={preview_ref}
-                id={"qr-#{name}-accepted-#{preview_ref}"}
+                :if={@reference_preview_ref}
+                id={"qr-reference-accepted-#{@reference_preview_ref}"}
                 phx-update="ignore"
                 data-file-accepted-preview
-                alt={"#{label} preview: #{filename}"}
-                class={[
-                  "absolute inset-0 z-[1] size-full bg-primary [&:not([src])]:hidden",
-                  fit
-                ]}
+                alt={"Reference image preview: #{@reference_name}"}
+                class="absolute inset-0 z-[1] size-full bg-primary object-contain [&:not([src])]:hidden"
               />
               <.icon name="hero-photo" class="size-6 text-subcontent" />
             </div>
 
             <div class="grid min-w-0 gap-2">
               <.input
-                id={"qr-#{name}"}
-                upload={@uploads[name]}
-                label={label}
+                id="qr-reference"
+                upload={@uploads.reference}
+                label="Reference image"
                 data-file-source-max-size={@image_source_max_size}
                 placeholder="Choose a file"
                 preview={true}
-                editor={if(name == :background, do: %{ratio: 1}, else: %{presets: [{1, 1}]})}
-                preview_id={"qr-#{name}-pending"}
+                editor={%{presets: [{1, 1}]}}
+                preview_id="qr-reference-pending"
                 thumbnail_class="size-full bg-primary"
               >
                 <:pending_preview :let={entry}>
                   <.live_img_preview
                     entry={entry}
-                    alt={"#{label} preview: #{entry.client_name}"}
-                    class={["size-full rounded-default bg-primary", fit]}
+                    alt={"Reference image preview: #{entry.client_name}"}
+                    class="size-full rounded-default bg-primary object-contain"
                   />
                 </:pending_preview>
               </.input>
 
               <div
-                :if={filename}
+                :if={@reference_name}
                 class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-xs"
               >
-                <span class="truncate" title={filename}>{filename}</span>
+                <span class="truncate" title={@reference_name}>{@reference_name}</span>
                 <button
                   type="button"
                   phx-click="remove-image"
-                  phx-value-image={name}
-                  aria-label={"Remove #{String.downcase(label)}"}
+                  aria-label="Remove reference image"
                   class="cursor-pointer underline"
                 >Remove</button>
               </div>
@@ -242,7 +222,6 @@
           </div>
 
           <.input
-            :if={name == :background}
             field={@form[:background_color]}
             type="color"
             label="Logo background color"
@@ -268,72 +247,37 @@
       clear_button={false}
     />
 
-    <.collapse :if={@settings.mode == "stamps"} id="qr-stamps" open>
-      <:summary><span class="text-sm font-semibold">Stamp design</span></:summary>
-      <div class="grid gap-4 pt-4">
-        <p class="text-xs leading-5 text-subcontent">
-          Use a still image. Stamps keep the background, so use a transparent PNG for a cutout.
-        </p>
-        <.input
-          field={@form[:stamp_corners]}
-          type="radio"
-          variant="card"
-          label="Corner boxes"
-          options={[
-            {"Classic", "classic"},
-            {"Centers", "centers"},
-            {"Centers and frames", "frames"}
-          ]}
-          options_class={design_grid}
-          clear_button={false}
-        />
-        <.input
-          field={@form[:stamp_rotation]}
-          type="radio"
-          variant="card"
-          label="Rotation"
-          options={[
-            {"Upright", "upright"},
-            {"Random tilt", "tilt"},
-            {"All directions", "full"}
-          ]}
-          options_class={design_grid}
-          clear_button={false}
-        />
-        <div class="grid gap-2">
-          <.input
-            field={@form[:stamp_center]}
-            type="checkbox"
-            variant="alt"
-            label="Show a large center image"
-            aria-describedby="qr-stamp-center-help"
-          />
-          <p id="qr-stamp-center-help" class="text-xs leading-5 text-subcontent">
-            Uncheck this to build the shape of your image from smaller stamps.
-          </p>
-        </div>
-      </div>
-    </.collapse>
-
-    <.collapse id="qr-design" open hidden={@settings.mode == "stamps"}>
-      <:summary><span class="text-sm font-semibold">Mosaic design</span></:summary>
+    <% stamps? = @settings.mode == "stamps" %>
+    <.collapse
+      :if={@settings.mode != "picture"}
+      id={if stamps?, do: "qr-stamps", else: "qr-design"}
+      open
+    >
+      <:summary>
+        <span class="text-sm font-semibold">{if stamps?, do: "Stamp design", else: "Mosaic design"}</span>
+      </:summary>
       <div
-        id="qr-design-options"
-        phx-hook="QRDesign"
-        data-reliability={Jason.encode!(@reliability)}
+        id={if stamps?, do: "qr-stamp-options", else: "qr-design-options"}
+        phx-hook={if !stamps?, do: "QRDesign"}
+        data-reliability={if !stamps?, do: Jason.encode!(@reliability)}
         class="grid gap-5"
       >
-        <p :if={!@designs_available?} class="text-xs leading-5 text-subcontent">
+        <p :if={stamps?} class="pt-4 text-xs leading-5 text-subcontent">
+          Choose Stamp to repeat your image. Other shapes use {if @settings.background_transparent,
+            do: "the average color of your image",
+            else: "the logo background color"}. Use a transparent PNG for a cutout.
+        </p>
+        <p :if={!stamps? && !@designs_available?} class="text-xs leading-5 text-subcontent">
           No reliable designs are available in the prepared catalog.
         </p>
+        <% shapes =
+          if stamps? do
+            [stamp_eye_frame: "Eye frame", stamp_eye_ball: "Eye ball"]
+          else
+            [body_shape: "Body shape", eye_frame: "Eye frame", eye_ball: "Eye ball"]
+          end %>
         <.input
-          :for={
-            {field, title} <- [
-              body_shape: "Body shape",
-              eye_frame: "Eye frame",
-              eye_ball: "Eye ball"
-            ]
-          }
+          :for={{field, title} <- shapes}
           field={@form[field]}
           type="radio"
           variant="card"
@@ -345,12 +289,12 @@
           }
           options_class="grid grid-cols-[repeat(auto-fill,3.5rem)] gap-2"
           option_class="qr-shape relative grid size-14 min-w-0 cursor-pointer place-items-center rounded-lg border border-outline bg-brand-frame p-2 has-[:checked]:border-brand has-[:checked]:outline-2 has-[:checked]:outline-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
-          disabled={@showcase? || @settings.mode != "mosaic"}
+          disabled={!stamps? && @showcase?}
           clear_button={false}
         >
           <:option :let={option}>
             <img
-              :if={option.value != "follow-body"}
+              :if={option.data.preview}
               src={"data:image/svg+xml;base64,#{Base.encode64(option.data.preview)}"}
               alt=""
               width="36"
@@ -358,11 +302,26 @@
               class="size-9"
             />
             <span
-              :if={option.value == "follow-body"}
-              class="qr-follow-body-label text-center leading-3 text-content"
-            >Follow body</span>
+              :if={!option.data.preview}
+              class={[
+                "text-center leading-3 text-content",
+                if(stamps?, do: "text-sm font-semibold", else: "qr-follow-body-label")
+              ]}
+            >{option.data.label}</span>
           </:option>
         </.input>
+        <div :if={stamps?} class="grid gap-2">
+          <.input
+            field={@form[:stamp_center]}
+            type="checkbox"
+            variant="alt"
+            label="Show a large center image"
+            aria-describedby="qr-stamp-center-help"
+          />
+          <p id="qr-stamp-center-help" class="text-xs leading-5 text-subcontent">
+            Uncheck this to build the shape of your image from smaller stamps.
+          </p>
+        </div>
       </div>
     </.collapse>
   <% :gallery -> %>

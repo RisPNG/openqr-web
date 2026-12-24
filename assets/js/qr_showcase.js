@@ -23,10 +23,7 @@ const QRShowcase = {
     this.onChange = event => {
       const field = designFields.find(field => field.name === event.target.name)
       if (!field || !event.target.checked || event.target.disabled || !this.form.contains(event.target)) return
-      if (this.ready) {
-        const styles = Object.fromEntries(designFields.map(field => [field.key, this.form.querySelector(`input[name="${field.name}"]:checked`).value]))
-        this.renderDesign(styles)
-      }
+      if (this.ready) this.renderDesign()
     }
     this.onInspect = event => {
       const button = event.target.closest("[data-showcase-version]")
@@ -107,8 +104,7 @@ const QRShowcase = {
       this.status.dataset.ready = "true"
       document.dispatchEvent(new CustomEvent("qr-showcase-ready", {detail: {bodies: catalog.bodies}}))
       this.pushEvent("showcase-ready", {catalog_id: catalog.id})
-      const styles = Object.fromEntries(designFields.map(field => [field.key, this.form.querySelector(`input[name="${field.name}"]:checked`).value]))
-      this.renderDesign(styles)
+      this.renderDesign()
     } catch (error) {
       if (this.disposed || this.controller !== controller) return
       controller.abort()
@@ -143,8 +139,12 @@ const QRShowcase = {
     }
   },
 
-  renderDesign(styles) {
-    this.current = styles
+  renderDesign() {
+    const styles = this.current
+    for (const {name, key} of designFields) {
+      const selected = this.form.querySelector(`input[name="${name}"]:checked`)
+      if (selected) styles[key] = selected.value
+    }
     const batch = this.batches.get(`${styles.body}/${styles.frame}/${styles.ball}`)
     const skipped = []
     for (const [index, button] of this.buttons.entries()) {

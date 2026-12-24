@@ -49,21 +49,11 @@ defmodule OpenQRWeb.IndexLive.Index do
         regeneration_form: nil,
         image_source_max_size: 2_000_000_000,
         reference: nil,
-        background: nil,
         reference_name: nil,
-        background_name: nil,
-        reference_preview_ref: nil,
-        background_preview_ref: nil
+        reference_preview_ref: nil
       )
       |> allow_upload(:reference,
         accept: ~w(.png .jpg .jpeg .webp .gif .ico),
-        max_entries: 1,
-        max_file_size: 10 * 1024 * 1024,
-        auto_upload: true,
-        progress: &handle_progress/3
-      )
-      |> allow_upload(:background,
-        accept: ~w(.png .jpg .jpeg .webp .gif),
         max_entries: 1,
         max_file_size: 10 * 1024 * 1024,
         auto_upload: true,
@@ -150,7 +140,7 @@ defmodule OpenQRWeb.IndexLive.Index do
         case DefaultQR.showcase(settings) do
           {:ok, batch} ->
             socket
-            |> assign(gallery: %{settings: settings, reference: nil, background: nil})
+            |> assign(gallery: %{settings: settings, reference: nil})
             |> present_versions(batch)
 
           :missing ->
@@ -215,62 +205,25 @@ defmodule OpenQRWeb.IndexLive.Index do
     {:noreply, socket}
   end
 
-  def handle_event("remove-image", %{"image" => image}, socket)
-      when image in ["reference", "background"] do
-    socket =
-      case image do
-        "reference" ->
-          assign(socket, reference: nil, reference_name: nil, reference_preview_ref: nil)
-
-        "background" ->
-          assign(socket, background: nil, background_name: nil, background_preview_ref: nil)
-      end
-
-    {:noreply, socket}
+  def handle_event("remove-image", _params, socket) do
+    {:noreply, assign(socket, reference: nil, reference_name: nil, reference_preview_ref: nil)}
   end
 
   def handle_event("cancel_upload", %{"ref" => ref}, socket) do
-    socket =
-      Enum.reduce([:reference, :background], socket, fn name, socket ->
-        if Enum.any?(socket.assigns.uploads[name].entries, &(&1.ref == ref)) do
-          cancel_upload(socket, name, ref)
-        else
-          socket
-        end
-      end)
-
-    {:noreply, socket}
+    {:noreply, cancel_upload(socket, :reference, ref)}
   end
 
-  def handle_progress(name, entry, socket) do
+  def handle_progress(:reference, entry, socket) do
     if entry.done? do
       bytes =
         consume_uploaded_entry(socket, entry, fn %{path: path} -> {:ok, File.read!(path)} end)
 
-      other = if name == :reference, do: socket.assigns.background, else: socket.assigns.reference
-
-      if byte_size(bytes) + byte_size(other || "") > 10 * 1024 * 1024 do
-        {:noreply, assign(socket, generation_error: "Combined images must be under 10 MB.")}
-      else
-        socket =
-          case name do
-            :reference ->
-              assign(socket,
-                reference: bytes,
-                reference_name: entry.client_name,
-                reference_preview_ref: entry.ref
-              )
-
-            :background ->
-              assign(socket,
-                background: bytes,
-                background_name: entry.client_name,
-                background_preview_ref: entry.ref
-              )
-          end
-
-        {:noreply, socket}
-      end
+      {:noreply,
+       assign(socket,
+         reference: bytes,
+         reference_name: entry.client_name,
+         reference_preview_ref: entry.ref
+       )}
     else
       {:noreply, socket}
     end
@@ -343,13 +296,9 @@ defmodule OpenQRWeb.IndexLive.Index do
   defp generate_versions(socket) do
     gallery =
       if socket.assigns.showcase? do
-        %{settings: QR.showcase(socket.assigns.settings), reference: nil, background: nil}
+        %{settings: QR.showcase(socket.assigns.settings), reference: nil}
       else
-        %{
-          settings: socket.assigns.settings,
-          reference: socket.assigns.reference,
-          background: socket.assigns.background
-        }
+        %{settings: socket.assigns.settings, reference: socket.assigns.reference}
       end
 
     socket =
@@ -389,7 +338,7 @@ defmodule OpenQRWeb.IndexLive.Index do
             socket
             |> assign(busy: true)
             |> start_async(:versions, fn ->
-              QR.generate(gallery.settings, gallery.reference, gallery.background,
+              QR.generate(gallery.settings, gallery.reference,
                 scale: 3,
                 randomize_seed: true
               )
@@ -465,7 +414,7 @@ defmodule OpenQRWeb.IndexLive.Index do
     |> cancel_async(:selected)
     |> assign(selected_busy: true, generation_error: nil)
     |> start_async(:selected, fn ->
-      QR.generate(gallery.settings, gallery.reference, gallery.background, options)
+      QR.generate(gallery.settings, gallery.reference, options)
     end)
   end
 end

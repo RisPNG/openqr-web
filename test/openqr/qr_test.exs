@@ -7,12 +7,26 @@ defmodule OpenQR.QRTest do
     assert changeset.valid?
 
     assert {:error, reason} =
-             OpenQR.QR.generate(Ecto.Changeset.apply_changes(changeset), nil, nil)
+             OpenQR.QR.generate(Ecto.Changeset.apply_changes(changeset), nil)
 
     assert reason =~ "reference image"
 
-    for key <- ~w(stamp_corners stamp_rotation stamp_center) do
+    for key <- ~w(stamp_eye_frame stamp_eye_ball stamp_center) do
       refute OpenQR.QR.changeset(Map.put(params, key, "unknown")).valid?
+    end
+  end
+
+  test "offers Stamp first and the same frame and center shapes as Mosaic" do
+    styles = OpenQR.QR.catalog()
+
+    for {stamp, mosaic} <- [stamp_eye_frame: :eye_frame, stamp_eye_ball: :eye_ball] do
+      assert [%{id: "stamp", label: "Stamp"} | choices] = styles[stamp]
+      assert [%{id: "follow-body"} | ^choices] = styles[mosaic]
+
+      for value <- ["classic", "centers", "frames", "follow-body"] do
+        params = %{"payload" => "QR", "mode" => "stamps", Atom.to_string(stamp) => value}
+        refute OpenQR.QR.changeset(params).valid?
+      end
     end
   end
 
@@ -117,10 +131,10 @@ defmodule OpenQR.QRTest do
       |> Ecto.Changeset.apply_changes()
 
     assert {:error, "No verified layout" <> _} =
-             OpenQR.QR.generate(settings, nil, nil, version: 1, seed: 42, scale: 12)
+             OpenQR.QR.generate(settings, nil, version: 1, seed: 42, scale: 12)
 
     assert {:ok, %{results: [entry]}} =
-             OpenQR.QR.generate(settings, nil, nil, version: 1, seed: 42)
+             OpenQR.QR.generate(settings, nil, version: 1, seed: 42)
 
     assert {:ok, %{width: 174, height: 174, verified: true}} =
              OpenQR.Engine.inspect_image(entry.image, "https://openqr.my")
@@ -140,7 +154,7 @@ defmodule OpenQR.QRTest do
     assert settings.payload == "https://openqr.my"
 
     assert {:ok, %{results: [entry]}} =
-             OpenQR.QR.generate(settings, nil, nil, version: 4, seed: 42)
+             OpenQR.QR.generate(settings, nil, version: 4, seed: 42)
 
     assert entry.payload == "https://ha.mr#.uod[;no"
     assert entry.verified_frames == entry.total_frames
@@ -214,7 +228,7 @@ defmodule OpenQR.QRTest do
       OpenQR.QR.changeset(%{"payload" => "A handwritten note"}) |> Ecto.Changeset.apply_changes()
 
     assert {:ok, %{results: [entry]}} =
-             OpenQR.QR.generate(settings, nil, nil, version: 4, seed: 42, error_correction: "M")
+             OpenQR.QR.generate(settings, nil, version: 4, seed: 42, error_correction: "M")
 
     assert entry.payload == "A handwritten note"
     assert entry.verified_frames == entry.total_frames

@@ -115,6 +115,12 @@ config :openqr, OpenQRWeb.Endpoint,
 # For production it's recommended to configure a different adapter at the `config/runtime.exs`.
 config :openqr, OpenQR.Mailer, adapter: Swoosh.Adapters.Local
 
+windows? = match?({:win32, _}, :os.type())
+
+if windows? do
+  config :phoenix_live_view, :colocated_assets, disable_symlink_warning: true
+end
+
 # Configure esbuild (the version is required)
 config :esbuild,
   version: "0.28.2",
@@ -126,11 +132,12 @@ config :esbuild,
       "NODE_PATH" =>
         Enum.join(
           [
+            Path.expand("../assets/node_modules", __DIR__),
             Path.expand("../deps", __DIR__),
             Path.expand(Mix.Project.build_path()),
             Path.expand("../_build/dev", __DIR__)
           ],
-          if(match?({:win32, _}, :os.type()), do: ";", else: ":")
+          if(windows?, do: ";", else: ":")
         )
     }
   ]

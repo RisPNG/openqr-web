@@ -308,6 +308,20 @@ test("all shards must load and pass integrity checks before any shape or version
   })
 })
 
+test("switching to Picture before the catalog loads keeps the default previews available", async () => {
+  await withShowcase({auto: false}, async fixture => {
+    fixture.mode("picture")
+    fixture.designHook.destroyed()
+    fixture.design.remove()
+    fixture.respond(fixture.requests[0])
+    await until(() => fixture.requests.length === 3)
+    for (const request of fixture.requests.slice(1)) fixture.respond(request)
+    await fixture.ready()
+    assert.ok(fixture.buttons.every(button => !button.disabled))
+    assert.deepEqual({...fixture.hook.current}, initialStyles)
+  })
+})
+
 test("known grayscale samples compose into exact opaque RGBA for every current preview", async () => {
   await withShowcase({}, async fixture => {
     await fixture.ready()
