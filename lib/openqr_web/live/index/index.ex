@@ -9,6 +9,14 @@ defmodule OpenQRWeb.IndexLive.Index do
 
   embed_templates "{index_compact,workspace_part}.html"
 
+  @tabs [
+    {"generate", "Generate", "hero-qr-code"},
+    {"scan", "Scan", "hero-viewfinder-circle"},
+    {"history", "History", "hero-clock"},
+    {"about", "About", "hero-information-circle"}
+  ]
+  @tab_ids for {id, _, _} <- @tabs, do: id
+
   @impl true
   def mount(_params, _session, socket) do
     changeset = QR.changeset()
@@ -30,6 +38,7 @@ defmodule OpenQRWeb.IndexLive.Index do
       socket
       |> assign(
         page_title: "OpenQR",
+        tabs: @tabs,
         active_tab: "generate",
         form: to_form(changeset, as: "qr"),
         catalog: QR.catalog(),
@@ -64,8 +73,7 @@ defmodule OpenQRWeb.IndexLive.Index do
   end
 
   @impl true
-  def handle_event("switch-tab", %{"tab" => tab}, socket)
-      when tab in ["generate", "scan", "history"] do
+  def handle_event("switch-tab", %{"tab" => tab}, socket) when tab in @tab_ids do
     {:noreply,
      socket
      |> cancel_async(:selected)

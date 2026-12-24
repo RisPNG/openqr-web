@@ -23,6 +23,12 @@ defmodule OpenQRWeb.IndexLiveTest do
     assert has_element?(view, "#qr-history[phx-update='ignore']")
     assert has_element?(view, "[data-history-status]", "No history yet")
 
+    view |> element("#qr-tab-about") |> render_click()
+    assert has_element?(view, "#qr-tab-about[aria-current='page']")
+    assert has_element?(view, "#qr-about-panel:not([hidden])", "About OpenQR")
+    assert has_element?(view, "#qr-history-panel[hidden]")
+    assert has_element?(view, "#qr-generate-panel[hidden]")
+
     view |> element("#qr-tab-generate") |> render_click()
     assert has_element?(view, "#qr-generate-panel:not([hidden])")
     assert has_element?(view, "textarea[name='qr[payload]']", "A draft to keep")
@@ -46,8 +52,36 @@ defmodule OpenQRWeb.IndexLiveTest do
     assert has_element?(view, "#qr-scanner")
     refute has_element?(view, "#qr-compact-settings")
 
+    view |> element("#qr-tab-about") |> render_click()
+    refute has_element?(view, "#qr-scanner")
+    render_hook(view, "compact_layout", %{"compact" => true})
+    assert has_element?(view, "#qr-about-panel:not([hidden])", "Joseph Fatula")
+    assert has_element?(view, "#qr-workspace header img[src='/images/logo.svg'][alt='']")
+
     view |> element("#qr-tab-generate") |> render_click()
     assert has_element?(view, "textarea[name='qr[payload]']", "A draft on mobile")
+  end
+
+  test "shows the running versions, credits and accessible notices in About", %{conn: conn} do
+    {:ok, view, _} = live(conn, ~p"/")
+    assert has_element?(view, "#qr-workspace header img[src='/images/logo.svg'][alt='']")
+    view |> element("#qr-tab-about") |> render_click()
+    assert has_element?(view, "#qr-about-panel", "0BSD")
+    assert has_element?(view, "#qr-about-panel", "Joseph Fatula")
+    assert has_element?(view, "#qr-about-panel", "Jakub Steiner")
+
+    for app <- [:openqr, :openqr_engine] do
+      assert has_element?(view, "#qr-about-panel dd", to_string(Application.spec(app, :vsn)))
+    end
+
+    for {path, notice} <- [
+          {"/fonts/quanta-strike/OFL.txt", "SIL OPEN FONT LICENSE"},
+          {"/licenses/web.txt", "MIT License"},
+          {"/licenses/qr-scanner.txt", "ZXing-C++"}
+        ] do
+      assert has_element?(view, "#qr-about-panel a[href='#{path}']")
+      assert conn |> get(path) |> response(200) =~ notice
+    end
   end
 
   test "accepts readiness only for the current catalog while the showcase is active" do

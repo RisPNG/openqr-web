@@ -6,11 +6,23 @@
   font-display: swap;
 }
 
-.qr-title {
+.qr-title,
+.qr-about-title {
   font-family: "able-5", monospace;
   font-weight: 400;
-  font-size: 4rem;
   line-height: 1;
+}
+
+.qr-title {
+  font-size: 4rem;
+}
+
+.qr-about-title {
+  font-size: 2rem;
+}
+
+#qr-about-panel a {
+  @apply rounded-sm underline underline-offset-4 hover:text-subcontent focus-visible:outline-2 focus-visible:outline-offset-4;
 }
 
 .qr-version-label {

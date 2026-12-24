@@ -1,35 +1,39 @@
 <%= case @part do %>
   <% :brand -> %>
-    <div class="grid text-brand-frame">
-      <h1 id="qr-title" tabindex={@compact_layout? && "-1"} class="qr-title text-center">
-        OpenQR
-      </h1>
-      <p class="qr-byline text-right">
-        by
-        <.link
-          href="https://rispeng.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-frame"
-        >Ris Peng</.link>
-      </p>
+    <div class="grid grid-cols-[max-content_max-content] items-center gap-3 text-brand-frame">
+      <img
+        src={~p"/images/logo.svg"}
+        alt=""
+        width="48"
+        height="48"
+        class={if @compact_layout?, do: "size-10", else: "size-14"}
+      />
+      <div class="grid">
+        <h1 id="qr-title" tabindex={@compact_layout? && "-1"} class="qr-title text-center">
+          OpenQR
+        </h1>
+        <p class="qr-byline text-right">
+          by
+          <.link
+            href="https://rispeng.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-frame"
+          >Ris Peng</.link>
+        </p>
+      </div>
     </div>
   <% :navigation -> %>
     <nav
       aria-label="QR tools"
+      style={"--tab-count: #{length(@tabs)}"}
       class={[
-        "grid w-full grid-cols-[repeat(3,minmax(0,1fr))] gap-1.5 rounded-2xl bg-brand-frame p-1.5 text-content",
+        "grid w-full grid-cols-[repeat(var(--tab-count),minmax(0,1fr))] gap-1.5 rounded-2xl bg-brand-frame p-1.5 text-content",
         if(@compact_layout?, do: "sticky top-0 z-20", else: "max-w-xl")
       ]}
     >
       <.button
-        :for={
-          {tab, label, icon} <- [
-            {"generate", "Generate", "hero-qr-code"},
-            {"scan", "Scan", "hero-viewfinder-circle"},
-            {"history", "History", "hero-clock"}
-          ]
-        }
+        :for={{tab, label, icon} <- @tabs}
         id={"qr-tab-#{tab}"}
         variant={if @active_tab == tab, do: :neutral, else: nil}
         type="button"
@@ -42,10 +46,16 @@
         aria-current={@active_tab == tab && "page"}
         aria-controls={"qr-#{tab}-panel"}
         class={[
-          "min-w-0 grid-cols-[1rem_max-content] justify-center aria-[current=page]:border-brand aria-[current=page]:font-semibold",
-          if(@compact_layout?, do: "gap-1 px-1!", else: "gap-2")
+          "min-w-0 justify-center aria-[current=page]:border-brand aria-[current=page]:font-semibold",
+          if(@compact_layout?,
+            do: "grid-cols-[minmax(0,1fr)] justify-items-center gap-1 px-1! py-1!",
+            else: "grid-cols-[1rem_max-content] gap-2"
+          )
         ]}
-      ><.icon name={icon} class="size-4" />{label}</.button>
+      >
+        <.icon name={icon} class="size-4" />
+        <span class={@compact_layout? && "text-xs"}>{label}</span>
+      </.button>
     </nav>
   <% :editor -> %>
     <.form
@@ -608,6 +618,98 @@
           </article>
         </template>
       </div>
+    </section>
+  <% :about -> %>
+    <section
+      id="qr-about-panel"
+      hidden={@active_tab != "about"}
+      aria-labelledby="about-title"
+      class={[
+        "mx-auto grid w-full min-w-0 max-w-3xl content-start gap-4 bg-primary text-content",
+        if(@compact_layout?,
+          do: "rounded-2xl p-4",
+          else: "qr-scroll max-h-full min-h-0 self-start overflow-y-auto rounded-3xl p-6"
+        )
+      ]}
+    >
+      <header class="grid gap-3 border-b border-outline pb-4">
+        <h2 id="about-title" class="qr-about-title">About OpenQR</h2>
+        <dl class="grid grid-cols-[minmax(0,1fr)_max-content] items-baseline gap-x-2 gap-y-1">
+          <%= for {app, name, url} <- [
+            {:openqr, "OpenQR Web", "https://github.com/RisPNG/openqr-web"},
+            {:openqr_engine, "OpenQR Engine", "https://github.com/RisPNG/openqr"}
+          ] do %>
+            <dt>
+              <.link href={url} target="_blank" rel="noopener noreferrer">{name}</.link>
+            </dt>
+            <dd class="text-sm">Version {Application.spec(app, :vsn)}</dd>
+          <% end %>
+        </dl>
+      </header>
+      <div class="grid gap-1 leading-6">
+        <p>
+          Copyright (c) 2026 by RIS PENG
+          <.link href="mailto:hello@rispeng.com">hello@rispeng.com</.link>
+        </p>
+        <p>
+          OpenQR's original code is licensed under the <.link
+            href="https://github.com/RisPNG/openqr-web/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener noreferrer"
+          >BSD Zero Clause License (0BSD)</.link>.
+        </p>
+      </div>
+      <section class="grid gap-3">
+        <h3 class="text-lg font-semibold">Fonts and artwork</h3>
+        <ul class="grid gap-2 leading-6">
+          <li>
+            <.link
+              href="https://stormgold.itch.io/able-font"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Able 5</.link>
+            by Joseph Fatula (stormgold)
+          </li>
+          <li>
+            <.link
+              href="https://github.com/dithernaut/quanta-strike"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Quanta Strike</.link>
+            by Dithernaut,
+            <.link
+              href={~p"/fonts/quanta-strike/OFL.txt"}
+              target="_blank"
+              rel="noopener noreferrer"
+            >SIL Open Font License 1.1</.link>
+          </li>
+          <li>
+            OpenQR icon by Ris Peng, based on Jakub Steiner's
+            <.link
+              href="https://commons.wikimedia.org/wiki/File:Accessories-text-editor.svg"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Tango Text Editor icon</.link>
+          </li>
+        </ul>
+      </section>
+      <section class="grid gap-3">
+        <h3 class="text-lg font-semibold">Third-party notices</h3>
+        <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
+          <li :for={
+            {label, url} <- [
+              {"Web interface", ~p"/licenses/web.txt"},
+              {"QR scanner", ~p"/licenses/qr-scanner.txt"},
+              {"OpenQR Engine", "https://github.com/RisPNG/openqr/blob/main/THIRD_PARTY.md"}
+            ]
+          }>
+            <.link href={url} target="_blank" rel="noopener noreferrer">{label}</.link>
+          </li>
+        </ul>
+      </section>
+      <p class="border-t border-outline pt-4 text-sm leading-5 text-subcontent">
+        QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+      </p>
     </section>
   <% :version -> %>
     <.modal
