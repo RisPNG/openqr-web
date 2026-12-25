@@ -6,7 +6,7 @@ This guide covers setup, implementation, verification, and deployment. Run the c
 
 The public index uses Poppybit's proportional Quanta Strike font assets for normal text. Its scoped Tailwind text utilities pair the existing 12, 14, 16, and 18 px sizes with their corresponding font drawings, including shared controls that apply those utilities. Floating labels select the 14 px and 12 px drawings at their existing size endpoints, while the compact Follow body label uses the 10 px drawing. Only the 12 px drawing supplies a real bold weight. The bundled SIL Open Font License remains beside the fonts. The OpenQR title keeps Able 5, while its closely placed byline, version labels, and Poppybit wordmark deliberately scale Quanta Strike 6. These display roles keep their own font styles. Dashboard typography is separate.
 
-The About tab reads the web and engine versions from the running applications. Keep the font notices beside the fonts and the browser notices under `priv/static/licenses/`. When updating client dependencies, compare the files included in the production bundle with the notices for the web interface and scanner. The esbuild legal comments also travel with the generated JavaScript.
+The About tab reads the web and engine versions from the running applications.
 
 ## QR tools
 

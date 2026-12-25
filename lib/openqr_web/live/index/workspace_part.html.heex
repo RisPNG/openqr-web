@@ -651,13 +651,12 @@
           Copyright (c) 2026 by RIS PENG
           <.link href="mailto:hello@rispeng.com">hello@rispeng.com</.link>
         </p>
-        <p>
-          OpenQR's original code is licensed under the <.link
-            href="https://github.com/RisPNG/openqr-web/blob/main/LICENSE"
-            target="_blank"
-            rel="noopener noreferrer"
-          >BSD Zero Clause License (0BSD)</.link>.
-        </p>
+        <.link
+          href="https://github.com/RisPNG/openqr-web/blob/main/LICENSE"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="justify-self-start"
+        >BSD Zero Clause License (0BSD)</.link>
       </div>
       <section class="grid gap-3">
         <h3 class="text-lg font-semibold">Fonts and artwork</h3>
@@ -693,23 +692,6 @@
           </li>
         </ul>
       </section>
-      <section class="grid gap-3">
-        <h3 class="text-lg font-semibold">Third-party notices</h3>
-        <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
-          <li :for={
-            {label, url} <- [
-              {"Web interface", ~p"/licenses/web.txt"},
-              {"QR scanner", ~p"/licenses/qr-scanner.txt"},
-              {"OpenQR Engine", "https://github.com/RisPNG/openqr/blob/main/THIRD_PARTY.md"}
-            ]
-          }>
-            <.link href={url} target="_blank" rel="noopener noreferrer">{label}</.link>
-          </li>
-        </ul>
-      </section>
-      <p class="border-t border-outline pt-4 text-sm leading-5 text-subcontent">
-        QR Code is a registered trademark of DENSO WAVE INCORPORATED.
-      </p>
     </section>
   <% :version -> %>
     <.modal

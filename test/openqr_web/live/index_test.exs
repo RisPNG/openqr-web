@@ -62,26 +62,35 @@ defmodule OpenQRWeb.IndexLiveTest do
     assert has_element?(view, "textarea[name='qr[payload]']", "A draft on mobile")
   end
 
-  test "shows the running versions, credits and accessible notices in About", %{conn: conn} do
+  test "shows the running versions, project license and credits in About", %{conn: conn} do
     {:ok, view, _} = live(conn, ~p"/")
     assert has_element?(view, "#qr-workspace header img[src='/images/logo.svg'][alt='']")
     view |> element("#qr-tab-about") |> render_click()
-    assert has_element?(view, "#qr-about-panel", "0BSD")
+
+    assert has_element?(
+             view,
+             "#qr-about-panel a[href='https://github.com/RisPNG/openqr-web/blob/main/LICENSE']",
+             "0BSD"
+           )
+
     assert has_element?(view, "#qr-about-panel", "Joseph Fatula")
+    assert has_element?(view, "#qr-about-panel", "Dithernaut")
     assert has_element?(view, "#qr-about-panel", "Jakub Steiner")
+    refute has_element?(view, "#qr-about-panel a[href^='/licenses/']")
 
     for app <- [:openqr, :openqr_engine] do
       assert has_element?(view, "#qr-about-panel dd", to_string(Application.spec(app, :vsn)))
     end
 
-    for {path, notice} <- [
-          {"/fonts/quanta-strike/OFL.txt", "SIL OPEN FONT LICENSE"},
-          {"/licenses/web.txt", "MIT License"},
-          {"/licenses/qr-scanner.txt", "ZXing-C++"}
-        ] do
-      assert has_element?(view, "#qr-about-panel a[href='#{path}']")
-      assert conn |> get(path) |> response(200) =~ notice
-    end
+    assert has_element?(view, "#qr-about-panel a[href='/fonts/quanta-strike/OFL.txt']")
+
+    assert conn |> get(~p"/fonts/quanta-strike/OFL.txt") |> response(200) =~
+             "SIL OPEN FONT LICENSE"
+  end
+
+  test "serves the licenses linked from the browser bundles", %{conn: conn} do
+    assert conn |> get(~p"/licenses/web.txt") |> response(200) =~ "MIT License"
+    assert conn |> get(~p"/licenses/qr-scanner.txt") |> response(200) =~ "ZXing-C++"
   end
 
   test "accepts readiness only for the current catalog while the showcase is active" do
